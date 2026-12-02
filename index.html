@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#fff7e8">
+  <title>Keks-Klicker</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Trebuchet MS", Arial, sans-serif;
+      color: #442b20;
+      background: #fff7e8;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 15% 15%, #ffe5b8 0, transparent 34%),
+        radial-gradient(ellipse at 90% 85%, #f7d9a8 0, transparent 35%),
+        #fff7e8;
+    }
+
+    header {
+      padding: 1.4rem 1rem;
+      text-align: center;
+      border-bottom: 2px solid #edcf9f;
+      background: #fffaf1cc;
+    }
+
+    h1 { margin: 0; font-size: clamp(1.7rem, 5vw, 2.5rem); }
+    header p { margin: .4rem 0 0; color: #795b47; }
+
+    main {
+      width: min(1050px, 100%);
+      margin: 0 auto;
+      padding: 2rem 1rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(290px, .9fr);
+      gap: 2rem;
+      align-items: start;
+    }
+
+    .bakery, .shop {
+      padding: clamp(1.2rem, 4vw, 2rem);
+      border: 2px solid #edcf9f;
+      border-radius: 24px;
+      background: #fffaf1e8;
+      box-shadow: 0 12px 30px #70451b12;
+    }
+
+    .bakery { text-align: center; }
+    .count { margin: .3rem 0 0; font-size: clamp(2.2rem, 7vw, 3.5rem); font-weight: 800; }
+    .per-second { margin: .25rem 0 1.5rem; color: #795b47; }
+
+    .cookie {
+      width: clamp(190px, 56vw, 270px);
+      aspect-ratio: 1;
+      border: 0;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 30% 25%, #f8d493, #d99545 72%, #ad642e);
+      box-shadow: inset -10px -12px 0 #9c542a33, 0 12px 0 #9c542a, 0 18px 22px #70451b30;
+      font-size: clamp(7rem, 24vw, 11rem);
+      cursor: pointer;
+      transition: transform .08s ease, box-shadow .08s ease;
+      touch-action: manipulation;
+    }
+
+    .cookie:hover { transform: translateY(-2px) scale(1.02); }
+    .cookie:active {
+      transform: translateY(8px) scale(.98);
+      box-shadow: inset -10px -12px 0 #9c542a33, 0 4px 0 #9c542a, 0 8px 12px #70451b30;
+    }
+
+    button:focus-visible { outline: 4px solid #6744c3; outline-offset: 5px; }
+    .hint { margin: 1.5rem 0 0; color: #795b47; }
+    .shop h2 { margin: 0 0 .4rem; }
+    .shop-intro { margin: 0 0 1rem; color: #795b47; }
+
+    .upgrade {
+      width: 100%;
+      margin-top: .75rem;
+      padding: 1rem;
+      display: flex;
+      align-items: center;
+      gap: .85rem;
+      border: 2px solid #edcf9f;
+      border-radius: 16px;
+      background: #fff;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: background .15s, transform .15s;
+    }
+
+    .upgrade:hover:not(:disabled) { transform: translateY(-2px); background: #fff4dc; }
+    .upgrade:disabled { opacity: .5; cursor: not-allowed; }
+    .upgrade-icon { font-size: 2rem; }
+    .upgrade-copy { flex: 1; }
+    .upgrade-name, .upgrade-cost { display: block; }
+    .upgrade-name { font-weight: 800; }
+    .upgrade-cost { margin-top: .25rem; color: #795b47; font-size: .9rem; }
+    .owned { color: #795b47; font-size: .85rem; }
+
+    .reset {
+      margin-top: 1.25rem;
+      padding: .65rem .9rem;
+      border: 1px solid #c8a980;
+      border-radius: 10px;
+      background: transparent;
+      color: #795b47;
+      cursor: pointer;
+    }
+    .reset:hover { background: #fff0d6; }
+
+    @media (max-width: 700px) {
+      main { grid-template-columns: 1fr; gap: 1rem; padding-top: 1rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🍪 Keks-Klicker</h1>
+    <p>Backe dich zum größten Keks-Imperium!</p>
+  </header>
+
+  <main>
+    <section class="bakery" aria-label="Deine Bäckerei">
+      <p class="count" id="count" aria-live="polite">0 Kekse</p>
+      <p class="per-second" id="per-second">0 Kekse pro Sekunde</p>
+      <button class="cookie" id="cookie" type="button" aria-label="Keks backen">🍪</button>
+      <p class="hint">Klicke auf den Keks, um Kekse zu backen!</p>
+    </section>
+
+    <section class="shop" aria-labelledby="shop-title">
+      <h2 id="shop-title">Deine Bäckerei</h2>
+      <p class="shop-intro">Kaufe Helfer, die automatisch Kekse backen.</p>
+      <div id="upgrades"></div>
+      <button class="reset" id="reset" type="button">Spiel zurücksetzen</button>
+    </section>
+  </main>
+
+  <script>
+    const upgrades = [
+      { id: "cursor", name: "Keks-Helfer", icon: "👆", baseCost: 15, rate: 0.2, owned: 0 },
+      { id: "oven", name: "Mini-Ofen", icon: "🔥", baseCost: 100, rate: 1, owned: 0 },
+      { id: "bakery", name: "Kleine Bäckerei", icon: "🏠", baseCost: 500, rate: 5, owned: 0 },
+      { id: "factory", name: "Keks-Fabrik", icon: "🏭", baseCost: 2500, rate: 20, owned: 0 }
+    ];
+
+    const saveKey = "keks-klicker-save-v1";
+    let cookies = 0;
+    let clickPower = 1;
+
+    function costOf(upgrade) {
+      return Math.floor(upgrade.baseCost * Math.pow(1.15, upgrade.owned));
+    }
+
+    function formatNumber(value) {
+      return new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 }).format(value);
+    }
+
+    function totalRate() {
+      return upgrades.reduce((sum, upgrade) => sum + upgrade.owned * upgrade.rate, 0);
+    }
+
+    function save() {
+      const state = {
+        cookies,
+        clickPower,
+        upgrades: upgrades.map(({ id, owned }) => ({ id, owned }))
+      };
+      localStorage.setItem(saveKey, JSON.stringify(state));
+    }
+
+    function load() {
+      try {
+        const state = JSON.parse(localStorage.getItem(saveKey));
+        if (!state || !Number.isFinite(state.cookies) || state.cookies < 0) return;
+        cookies = state.cookies;
+        clickPower = Number.isFinite(state.clickPower) && state.clickPower > 0 ? state.clickPower : 1;
+        upgrades.forEach((upgrade) => {
+          const saved = state.upgrades && state.upgrades.find((item) => item.id === upgrade.id);
+          if (saved && Number.isInteger(saved.owned) && saved.owned >= 0) upgrade.owned = saved.owned;
+        });
+      } catch (error) {
+        console.warn("Spielstand konnte nicht geladen werden.", error);
+      }
+    }
+
+    function render() {
+      document.getElementById("count").textContent = `${formatNumber(cookies)} ${cookies === 1 ? "Keks" : "Kekse"}`;
+      document.getElementById("per-second").textContent = `${formatNumber(totalRate())} Kekse pro Sekunde`;
+      upgrades.forEach((upgrade) => {
+        const button = document.getElementById(`buy-${upgrade.id}`);
+        const cost = costOf(upgrade);
+        button.disabled = cookies < cost;
+        button.querySelector(".upgrade-cost").textContent = `${formatNumber(cost)} Kekse · +${formatNumber(upgrade.rate)}/Sek.`;
+        button.querySelector(".owned").textContent = `Besitz: ${upgrade.owned}`;
+      });
+    }
+
+    function buy(upgrade) {
+      const cost = costOf(upgrade);
+      if (cookies < cost) return;
+      cookies -= cost;
+      upgrade.owned += 1;
+      render();
+      save();
+    }
+
+    function buildShop() {
+      const container = document.getElementById("upgrades");
+      upgrades.forEach((upgrade) => {
+        const button = document.createElement("button");
+        button.className = "upgrade";
+        button.id = `buy-${upgrade.id}`;
+        button.type = "button";
+        button.innerHTML = `
+          <span class="upgrade-icon" aria-hidden="true">${upgrade.icon}</span>
+          <span class="upgrade-copy">
+            <span class="upgrade-name">${upgrade.name}</span>
+            <span class="upgrade-cost"></span>
+          </span>
+          <span class="owned"></span>`;
+        button.addEventListener("click", () => buy(upgrade));
+        container.appendChild(button);
+      });
+    }
+
+    document.getElementById("cookie").addEventListener("click", () => {
+      cookies += clickPower;
+      render();
+      save();
+    });
+
+    document.getElementById("reset").addEventListener("click", () => {
+      if (!window.confirm("Möchtest du deinen Spielstand wirklich löschen?")) return;
+      cookies = 0;
+      clickPower = 1;
+      upgrades.forEach((upgrade) => { upgrade.owned = 0; });
+      localStorage.removeItem(saveKey);
+      render();
+    });
+
+    buildShop();
+    load();
+    render();
+    window.setInterval(() => {
+      cookies += totalRate();
+      render();
+      save();
+    }, 1000);
+  </script>
+</body>
+</html>
