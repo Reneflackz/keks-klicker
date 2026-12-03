@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f3ec">
+  <title>Sahne-Klicker</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      color: #292820;
+      background: #f8f3ec;
+      font-synthesis: none;
+      --ink: #292820;
+      --muted: #77766d;
+      --line: #e7e1d7;
+      --paper: #fffefa;
+      --cream: #f1e7d5;
+      --pink: #e98f91;
+      --pink-dark: #c96771;
+      --green: #587b62;
+      --shadow: 0 16px 42px #4739270c;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 4% 12%, #f3e7d5 0, transparent 30rem),
+        radial-gradient(ellipse at 98% 90%, #f4e3e3 0, transparent 28rem),
+        #f8f3ec;
+    }
+
+    button { font: inherit; }
+    button:focus-visible { outline: 3px solid #8162bd; outline-offset: 3px; }
+
+    .topbar {
+      min-height: 76px;
+      padding: 14px max(22px, calc((100% - 1240px) / 2));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid #e8dfd3;
+      background: #fffefaad;
+      backdrop-filter: blur(12px);
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border: 1px solid #eedcce;
+      border-radius: 14px;
+      background: #fff7f0;
+      font-size: 23px;
+    }
+    .brand-name { margin: 0; font-size: 1.05rem; font-weight: 850; letter-spacing: -.03em; }
+    .brand-tag { margin: 3px 0 0; color: var(--muted); font-size: .75rem; }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .save-status { color: var(--muted); font-size: .78rem; }
+
+    .quiet-button {
+      min-height: 36px;
+      padding: 7px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--paper);
+      color: #625e55;
+      cursor: pointer;
+    }
+    .quiet-button:hover { background: #f5eee4; }
+
+    main {
+      width: min(1240px, 100%);
+      margin: 0 auto;
+      padding: 28px 22px 40px;
+    }
+
+    .page-heading { margin: 0 0 20px; }
+    .page-heading h1 { margin: 0; font-size: clamp(1.7rem, 3vw, 2.25rem); letter-spacing: -.055em; }
+    .page-heading p { margin: 7px 0 0; color: var(--muted); font-size: .94rem; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(360px, .92fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      overflow: hidden;
+      border: 1px solid #e9e3da;
+      border-radius: 22px;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+    }
+
+    .game-panel { padding: clamp(18px, 3vw, 30px); }
+    .game-panel-heading, .shop-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .eyebrow {
+      margin: 0 0 6px;
+      color: var(--pink-dark);
+      font-size: .7rem;
+      font-weight: 850;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+    h2 { margin: 0; font-size: 1.2rem; letter-spacing: -.035em; }
+    .subtle-copy { margin: 6px 0 0; color: var(--muted); font-size: .84rem; line-height: 1.45; }
+
+    .boost-pill {
+      min-height: 28px;
+      padding: 6px 9px;
+      flex: 0 0 auto;
+      border: 1px solid #e6e1d8;
+      border-radius: 99px;
+      background: #f6f3ed;
+      color: #716e65;
+      font-size: .7rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .boost-pill.active { border-color: #e5b968; background: #fff0c8; color: #85591a; }
+
+    .score {
+      margin: 26px 0 4px;
+      color: var(--ink);
+      font-size: clamp(2.15rem, 6vw, 3.2rem);
+      font-weight: 900;
+      letter-spacing: -.065em;
+      line-height: 1;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .score-label { margin: 8px 0 0; color: var(--muted); font-size: .85rem; text-align: center; }
+
+    .stage {
+      position: relative;
+      min-height: 318px;
+      margin: 20px 0 18px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      border: 1px solid #f0e9df;
+      border-radius: 20px;
+      background:
+        radial-gradient(ellipse at 50% 80%, #e8d9c6a6 0, transparent 42%),
+        linear-gradient(145deg, #fcf8f2, #f8f1e8);
+    }
+    .stage::before, .stage::after {
+      position: absolute;
+      width: 160px;
+      height: 160px;
+      border: 1px solid #e8d9c733;
+      border-radius: 50%;
+      content: "";
+      pointer-events: none;
+    }
+    .stage::before { transform: scale(1.4); }
+    .stage::after { transform: scale(1.95); }
+
+    .click-button {
+      position: relative;
+      z-index: 1;
+      width: clamp(190px, 54%, 242px);
+      aspect-ratio: 1;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform .14s ease;
+    }
+    .click-button:hover { transform: translateY(-3px) scale(1.025); }
+    .click-button:active, .click-button.pressed { transform: translateY(3px) scale(.96); }
+
+    .cream-art {
+      position: relative;
+      width: 76%;
+      height: 76%;
+      display: grid;
+      place-items: center;
+      filter: drop-shadow(0 13px 10px #73563b33);
+      transition: filter .16s ease;
+    }
+    .click-button:hover .cream-art { filter: drop-shadow(0 17px 13px #73563b42); }
+    .cream-art svg { width: 100%; height: 100%; overflow: visible; }
+    .tap-hint {
+      position: absolute;
+      z-index: 2;
+      bottom: 23px;
+      color: #8a8175;
+      font-size: .78rem;
+      pointer-events: none;
+    }
+
+    .golden-drop {
+      position: absolute;
+      z-index: 3;
+      top: 20%;
+      left: 18%;
+      width: 56px;
+      height: 56px;
+      display: grid;
+      place-items: center;
+      border: 2px solid #f5d274;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fff8c5, #f6c344 68%, #d99227);
+      box-shadow: 0 0 0 7px #f4ca5140, 0 8px 20px #a76e2733;
+      font-size: 25px;
+      cursor: pointer;
+      animation: golden-wiggle 1.15s ease-in-out infinite alternate;
+    }
+    .golden-drop[hidden] { display: none; }
+    @keyframes golden-wiggle { to { transform: translateY(-6px) rotate(9deg) scale(1.06); } }
+
+    .float-text {
+      position: absolute;
+      z-index: 4;
+      color: #a64e5a;
+      font-weight: 900;
+      font-size: 1.1rem;
+      text-shadow: 0 1px #fff;
+      pointer-events: none;
+      animation: float-up .8s ease-out forwards;
+    }
+    @keyframes float-up {
+      0% { opacity: 0; transform: translate(-50%, 6px) scale(.85); }
+      15% { opacity: 1; }
+      100% { opacity: 0; transform: translate(-50%, -68px) scale(1.12); }
+    }
+
+    .quick-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+    }
+    .quick-stat {
+      min-width: 0;
+      padding: 12px 10px;
+      border: 1px solid #eee8df;
+      border-radius: 13px;
+      background: #fcfaf6;
+      text-align: center;
+    }
+    .quick-stat strong { display: block; overflow: hidden; font-size: 1rem; text-overflow: ellipsis; white-space: nowrap; }
+    .quick-stat span { display: block; margin-top: 4px; color: var(--muted); font-size: .68rem; }
+
+    .achievements { margin-top: 25px; padding-top: 20px; border-top: 1px solid #eee9e1; }
+    .achievement-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .achievement-heading h3 { margin: 0; font-size: .96rem; }
+    .achievement-count { color: var(--muted); font-size: .76rem; }
+    .achievement-list { margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; list-style: none; }
+    .achievement {
+      min-width: 0;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      border: 1px solid #ede8e0;
+      border-radius: 12px;
+      background: #fbfaf7;
+      opacity: .57;
+    }
+    .achievement.earned { border-color: #d7e6d7; background: #f4faf2; opacity: 1; }
+    .achievement-icon { font-size: 1.25rem; }
+    .achievement strong { display: block; font-size: .72rem; }
+    .achievement small { display: block; margin-top: 3px; color: var(--muted); font-size: .64rem; line-height: 1.3; }
+
+    .shop-panel { min-height: 600px; }
+    .shop-top { padding: 24px 24px 0; }
+    .buy-mode {
+      min-height: 34px;
+      padding: 6px 10px;
+      border: 1px solid #e7d3d0;
+      border-radius: 10px;
+      background: #fff7f5;
+      color: #9c575a;
+      font-size: .74rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .buy-mode:hover { background: #fcebe7; }
+
+    .shop-tabs {
+      margin-top: 20px;
+      display: flex;
+      border-bottom: 1px solid var(--line);
+    }
+    .shop-tab {
+      position: relative;
+      min-height: 42px;
+      padding: 0 14px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: .82rem;
+      font-weight: 750;
+      cursor: pointer;
+    }
+    .shop-tab[aria-selected="true"] { color: #a45259; }
+    .shop-tab[aria-selected="true"]::after {
+      position: absolute;
+      right: 12px;
+      bottom: -1px;
+      left: 12px;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--pink-dark);
+      content: "";
+    }
+
+    .shop-content { padding: 14px 18px 20px; }
+    .shop-list { display: grid; gap: 9px; }
+    .shop-item {
+      width: 100%;
+      min-height: 76px;
+      padding: 11px 12px;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      border: 1px solid #ebe6de;
+      border-radius: 14px;
+      background: #fff;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color .14s ease, background .14s ease, transform .14s ease;
+    }
+    .shop-item:hover:not(:disabled) { transform: translateY(-1px); border-color: #e5c4ba; background: #fffaf8; }
+    .shop-item:disabled { opacity: .56; cursor: not-allowed; }
+    .item-icon {
+      width: 44px;
+      height: 44px;
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      border: 1px solid #eee8df;
+      border-radius: 12px;
+      background: #faf6ef;
+      font-size: 1.45rem;
+    }
+    .item-copy { min-width: 0; flex: 1; }
+    .item-name { display: block; font-size: .82rem; font-weight: 850; }
+    .item-description { display: block; margin-top: 3px; overflow: hidden; color: var(--muted); font-size: .68rem; text-overflow: ellipsis; white-space: nowrap; }
+    .item-owned { display: block; margin-top: 5px; color: #8a8378; font-size: .65rem; }
+    .item-price {
+      min-width: 70px;
+      padding-left: 4px;
+      color: #a3555a;
+      font-size: .71rem;
+      font-weight: 850;
+      line-height: 1.35;
+      text-align: right;
+    }
+    .item-price small { display: block; color: var(--muted); font-size: .62rem; font-weight: 650; }
+
+    .shop-foot {
+      padding: 13px 22px;
+      border-top: 1px solid #eee9e1;
+      background: #fcfaf6;
+      color: var(--muted);
+      font-size: .72rem;
+      line-height: 1.45;
+    }
+
+    .toast {
+      position: fixed;
+      z-index: 10;
+      right: 20px;
+      bottom: 20px;
+      max-width: min(360px, calc(100vw - 40px));
+      padding: 13px 16px;
+      border: 1px solid #e4d7c8;
+      border-radius: 14px;
+      background: #fffefa;
+      box-shadow: 0 12px 32px #32271920;
+      color: var(--ink);
+      font-size: .85rem;
+      font-weight: 750;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity .2s ease, transform .2s ease;
+    }
+    .toast.visible { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 850px) {
+      main { padding-top: 20px; }
+      .layout { grid-template-columns: 1fr; }
+      .shop-panel { min-height: 0; }
+      .shop-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 540px) {
+      .topbar { min-height: 66px; padding: 11px 14px; }
+      .brand-tag { display: none; }
+      .save-status { max-width: 92px; font-size: .68rem; text-align: right; }
+      .quiet-button { padding: 6px 8px; font-size: .75rem; }
+      main { padding: 19px 12px 28px; }
+      .layout { gap: 13px; }
+      .game-panel { padding: 17px 14px; }
+      .stage { min-height: 280px; }
+      .quick-stats { gap: 6px; }
+      .quick-stat { padding: 10px 5px; }
+      .quick-stat strong { font-size: .88rem; }
+      .achievement-list { grid-template-columns: 1fr 1fr; gap: 6px; }
+      .achievement { padding: 8px 6px; gap: 6px; }
+      .shop-top { padding: 18px 14px 0; }
+      .shop-content { padding: 12px 10px 15px; }
+      .shop-list { grid-template-columns: 1fr; }
+      .shop-tab { padding: 0 10px; font-size: .76rem; }
+      .item-description { white-space: normal; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">🥣</div>
+      <div>
+        <p class="brand-name">Sahne-Klicker</p>
+        <p class="brand-tag">Ein kleines Spiel mit ganz viel Sahne</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="save-status" id="saveStatus" role="status">Spielstand wird lokal gespeichert</span>
+      <button class="quiet-button" id="resetButton" type="button">Neu starten</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-heading">
+      <h1>Dein Sahne-Imperium</h1>
+      <p>Rühr los, verstärke deine Klicks und bau dir eine automatische Sahneproduktion auf.</p>
+    </div>
+
+    <div class="layout">
+      <section class="panel game-panel" aria-labelledby="gameTitle">
+        <div class="game-panel-heading">
+          <div>
+            <p class="eyebrow">Frisch aufgeschlagen</p>
+            <h2 id="gameTitle">Die Sahne-Küche</h2>
+            <p class="subtle-copy">Jeder Klick bringt Sahne. Deine Maschinen rühren auch weiter, wenn du gerade einkaufst.</p>
+          </div>
+          <span class="boost-pill" id="boostPill">Normalbetrieb</span>
+        </div>
+
+        <div class="score" id="creamCount" aria-live="polite" aria-atomic="true">0</div>
+        <p class="score-label">Portionen Sahne</p>
+
+        <div class="stage" id="stage">
+          <button class="golden-drop" id="goldenDrop" type="button" aria-label="Goldene Sahne einsammeln" hidden>✨</button>
+          <button class="click-button" id="clickButton" type="button" aria-label="Sahne schlagen">
+            <span class="cream-art" aria-hidden="true">
+              <svg viewBox="0 0 220 220" role="img">
+                <defs>
+                  <linearGradient id="creamGradient" x1="30" y1="20" x2="170" y2="200" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#fffefa"/>
+                    <stop offset=".58" stop-color="#fff7e9"/>
+                    <stop offset="1" stop-color="#ead9c5"/>
+                  </linearGradient>
+                  <linearGradient id="bowlGradient" x1="70" y1="150" x2="160" y2="210" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#f2a5a0"/>
+                    <stop offset="1" stop-color="#d8757c"/>
+                  </linearGradient>
+                </defs>
+                <ellipse cx="110" cy="183" rx="74" ry="17" fill="#795d4830"/>
+                <path d="M47 132c7 37 24 61 63 61s56-24 63-61H47Z" fill="url(#bowlGradient)"/>
+                <path d="M48 132c0-6 28-11 62-11s62 5 62 11-28 11-62 11-62-5-62-11Z" fill="#f8c3b9"/>
+                <path d="M65 131c8-17 18-21 25-22-5-15 3-32 19-38 0-19 17-34 34-28 14 5 19 18 14 31 16 6 24 22 17 38 14 7 20 17 21 29-20 11-108 14-148-1Z" fill="url(#creamGradient)"/>
+                <path d="M90 105c-2-9 2-17 11-21m32-17c8-2 16 2 19 10m-57 43c11 4 22 4 32 2" fill="none" stroke="#e9d8c6" stroke-width="5" stroke-linecap="round"/>
+                <path d="M126 43c2-13 12-19 23-15 8 3 10 11 7 18-6 11-18 17-30 20 6-7 1-13 0-23Z" fill="#fffefa"/>
+                <circle cx="78" cy="152" r="3" fill="#fff6ec" opacity=".8"/>
+                <circle cx="143" cy="157" r="3" fill="#fff6ec" opacity=".8"/>
+              </svg>
+            </span>
+          </button>
+          <span class="tap-hint">Klicken oder tippen zum Sahne schlagen</span>
+        </div>
+
+        <div class="quick-stats" aria-label="Deine Werte">
+          <div class="quick-stat"><strong id="clickPower">1</strong><span>Sahne pro Klick</span></div>
+          <div class="quick-stat"><strong id="creamPerSecond">0</strong><span>Sahne pro Sekunde</span></div>
+          <div class="quick-stat"><strong id="lifetimeCream">0</strong><span>Insgesamt gemacht</span></div>
+        </div>
+
+        <section class="achievements" aria-labelledby="achievementTitle">
+          <div class="achievement-heading">
+            <h3 id="achievementTitle">Küchen-Erfolge</h3>
+            <span class="achievement-count" id="achievementCount">0 / 6</span>
+          </div>
+          <ul class="achievement-list" id="achievementList"></ul>
+        </section>
+      </section>
+
+      <section class="panel shop-panel" aria-labelledby="shopTitle">
+        <div class="shop-top">
+          <div class="shop-heading">
+            <div>
+              <p class="eyebrow">Wachse weiter</p>
+              <h2 id="shopTitle">Der Sahne-Shop</h2>
+              <p class="subtle-copy">Kaufe Geräte für nebenbei oder mach jeden Klick stärker.</p>
+            </div>
+            <button class="buy-mode" id="buyMode" type="button" aria-label="Kaufmodus ändern">Kauf: ×1</button>
+          </div>
+          <div class="shop-tabs" role="tablist" aria-label="Shop-Kategorien">
+            <button class="shop-tab" id="tabMachines" type="button" role="tab" aria-selected="true" aria-controls="machinesPanel">Maschinen</button>
+            <button class="shop-tab" id="tabClicks" type="button" role="tab" aria-selected="false" aria-controls="clicksPanel">Klickkraft</button>
+          </div>
+        </div>
+        <div class="shop-content">
+          <div class="shop-list" id="machinesPanel" role="tabpanel" aria-labelledby="tabMachines"></div>
+          <div class="shop-list" id="clicksPanel" role="tabpanel" aria-labelledby="tabClicks" hidden></div>
+        </div>
+        <div class="shop-foot" id="shopHint">Tipp: Mit „Kauf: Max“ kaufst du so viele Geräte, wie deine Sahne gerade erlaubt.</div>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    "use strict";
+
+    const SAVE_KEY = "sahne-clicker-save-v1";
+    const MAX_VALUE = 1e100;
+    const producers = [
+      { id: "whisk", name: "Schneebesen", icon: "🥄", description: "Ein guter Anfang für deine Küche.", baseCost: 15, rate: 0.2, growth: 1.15 },
+      { id: "dispenser", name: "Sahnespender", icon: "🍶", description: "Drückt Sahne auf Knopfdruck.", baseCost: 80, rate: 1.2, growth: 1.16 },
+      { id: "mixer", name: "Küchenmaschine", icon: "🥣", description: "Rührt, während du einkaufst.", baseCost: 420, rate: 6, growth: 1.16 },
+      { id: "cafe", name: "Sahne-Café", icon: "☕", description: "Kundschaft bringt Schwung in den Laden.", baseCost: 2100, rate: 32, growth: 1.17 },
+      { id: "truck", name: "Sahne-Truck", icon: "🚚", description: "Liefert Sahne durch die ganze Stadt.", baseCost: 11000, rate: 175, growth: 1.17 },
+      { id: "factory", name: "Sahnefabrik", icon: "🏭", description: "Eine ganze Halle voller Rührwerke.", baseCost: 62000, rate: 980, growth: 1.18 },
+      { id: "lab", name: "Wolken-Labor", icon: "🧪", description: "Erfindet besonders fluffige Rezepte.", baseCost: 360000, rate: 5600, growth: 1.18 },
+      { id: "planet", name: "Sahneplanet", icon: "🪐", description: "Die Produktion ist nicht mehr von dieser Welt.", baseCost: 2200000, rate: 33000, growth: 1.19 }
+    ];
+
+    const clickUpgrades = [
+      { id: "practice", name: "Sahne-Fingertraining", icon: "🖐️", description: "Mehr Schwung bei jedem Handgriff.", baseCost: 25, power: 1, growth: 1.8 },
+      { id: "spoon", name: "Der Riesenspatel", icon: "🥄", description: "Ein Klick, ein ordentlicher Klecks.", baseCost: 180, power: 5, growth: 1.85 },
+      { id: "gloves", name: "Rühr-Profi-Handschuhe", icon: "🧤", description: "Griffiger! Schneller! Sahninger!", baseCost: 1500, power: 24, growth: 1.9 },
+      { id: "turbo", name: "Turbo-Schneebesen", icon: "⚡", description: "Der Schneebesen dreht völlig auf.", baseCost: 14000, power: 130, growth: 1.95 },
+      { id: "quantum", name: "Quanten-Löffel", icon: "✨", description: "Rührt an mehreren Orten gleichzeitig.", baseCost: 180000, power: 850, growth: 2 }
+    ];
+
+    const achievements = [
+      { id: "first-click", icon: "👆", name: "Der erste Klecks", note: "Klicke zum ersten Mal.", test: (state) => state.totalClicks >= 1 },
+      { id: "first-machine", icon: "⚙️", name: "Helfende Hände", note: "Kaufe deine erste Maschine.", test: (state) => producers.some((item) => state.producers[item.id] > 0) },
+      { id: "thousand", icon: "🫙", name: "Das volle Glas", note: "Mach insgesamt 1.000 Sahne.", test: (state) => state.totalCream >= 1000 },
+      { id: "click-power", icon: "💪", name: "Rührmuskel", note: "Erreiche 25 Sahne pro Klick.", test: (state) => getClickPower(state) >= 25 },
+      { id: "hundred-rate", icon: "🏪", name: "Läuft von allein", note: "Erreiche 100 Sahne pro Sekunde.", test: (state) => getProductionRate(state) >= 100 },
+      { id: "golden", icon: "🌟", name: "Goldener Klecks", note: "Sammle eine goldene Sahne.", test: (state) => state.goldenFound }
+    ];
+
+    function freshState() {
+      return {
+        cream: 0,
+        totalCream: 0,
+        totalClicks: 0,
+        producers: Object.fromEntries(producers.map((item) => [item.id, 0])),
+        clickUpgrades: Object.fromEntries(clickUpgrades.map((item) => [item.id, 0])),
+        unlocked: [],
+        goldenFound: false
+      };
+    }
+
+    let state = freshState();
+    let buyMode = 1;
+    let activeTab = "machines";
+    let boostUntil = 0;
+    let nextGoldenAt = 0;
+    let lastTick = performance.now();
+    let lastSave = 0;
+    let lastAchievementCheck = 0;
+    let toastTimer = 0;
+    const shopButtons = new Map();
+    const numberFormat = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 });
+    const compactFormat = new Intl.NumberFormat("de-DE", { notation: "compact", maximumFractionDigits: 2 });
+    const elements = {
+      creamCount: document.getElementById("creamCount"),
+      clickPower: document.getElementById("clickPower"),
+      creamPerSecond: document.getElementById("creamPerSecond"),
+      lifetimeCream: document.getElementById("lifetimeCream"),
+      boostPill: document.getElementById("boostPill"),
+      buyMode: document.getElementById("buyMode"),
+      machinesPanel: document.getElementById("machinesPanel"),
+      clicksPanel: document.getElementById("clicksPanel"),
+      tabMachines: document.getElementById("tabMachines"),
+      tabClicks: document.getElementById("tabClicks"),
+      achievementList: document.getElementById("achievementList"),
+      achievementCount: document.getElementById("achievementCount"),
+      goldenDrop: document.getElementById("goldenDrop"),
+      stage: document.getElementById("stage"),
+      toast: document.getElementById("toast"),
+      saveStatus: document.getElementById("saveStatus")
+    };
+
+    function formatNumber(value) {
+      if (!Number.isFinite(value)) return "∞";
+      if (Math.abs(value) >= 1000000) return compactFormat.format(value);
+      return numberFormat.format(value);
+    }
+
+    function safeNumber(value) {
+      return Number.isFinite(value) && value >= 0 ? Math.min(value, MAX_VALUE) : 0;
+    }
+
+    function safeCount(value) {
+      return Number.isSafeInteger(value) && value >= 0 ? Math.min(value, 1000000000) : 0;
+    }
+
+    function getClickPower(current = state) {
+      return 1 + clickUpgrades.reduce((sum, item) => sum + (current.clickUpgrades[item.id] || 0) * item.power, 0);
+    }
+
+    function getProductionRate(current = state) {
+      return producers.reduce((sum, item) => sum + (current.producers[item.id] || 0) * item.rate, 0);
+    }
+
+    function currentMultiplier() {
+      return performance.now() < boostUntil ? 2 : 1;
+    }
+
+    function currentClickYield() {
+      return getClickPower() * currentMultiplier();
+    }
+
+    function costOf(item, owned) {
+      return item.baseCost * Math.pow(item.growth, owned);
+    }
+
+    function costForQuantity(item, owned, quantity) {
+      if (quantity <= 0) return 0;
+      const firstCost = costOf(item, owned);
+      if (Math.abs(item.growth - 1) < 0.000001) return firstCost * quantity;
+      return firstCost * (Math.pow(item.growth, quantity) - 1) / (item.growth - 1);
+    }
+
+    function affordableQuantity(item, owned) {
+      const firstCost = costOf(item, owned);
+      if (!Number.isFinite(firstCost) || state.cream < firstCost) return 0;
+      const estimate = Math.floor(Math.log1p(state.cream * (item.growth - 1) / firstCost) / Math.log(item.growth));
+      let quantity = Math.min(1000000, Math.max(0, estimate));
+      while (quantity > 0 && costForQuantity(item, owned, quantity) > state.cream) quantity--;
+      while (quantity < 1000000 && costForQuantity(item, owned, quantity + 1) <= state.cream) quantity++;
+      return quantity;
+    }
+
+    function loadGame() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
+        if (!saved || typeof saved !== "object") return;
+        state.cream = safeNumber(saved.cream);
+        state.totalCream = Math.max(state.cream, safeNumber(saved.totalCream));
+        state.totalClicks = safeCount(saved.totalClicks);
+        for (const item of producers) {
+          state.producers[item.id] = safeCount(saved.producers && saved.producers[item.id]);
+        }
+        for (const item of clickUpgrades) {
+          state.clickUpgrades[item.id] = safeCount(saved.clickUpgrades && saved.clickUpgrades[item.id]);
+        }
+        state.unlocked = Array.isArray(saved.unlocked)
+          ? saved.unlocked.filter((id) => achievements.some((achievement) => achievement.id === id))
+          : [];
+        state.goldenFound = saved.goldenFound === true;
+      } catch (error) {
+        console.warn("Spielstand konnte nicht geladen werden.", error);
+        elements.saveStatus.textContent = "Spielstand konnte nicht geladen werden";
+      }
+    }
+
+    function saveGame() {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify({
+          cream: state.cream,
+          totalCream: state.totalCream,
+          totalClicks: state.totalClicks,
+          producers: state.producers,
+          clickUpgrades: state.clickUpgrades,
+          unlocked: state.unlocked,
+          goldenFound: state.goldenFound
+        }));
+        elements.saveStatus.textContent = "Automatisch gespeichert";
+        lastSave = performance.now();
+      } catch (error) {
+        console.warn("Spielstand konnte nicht gespeichert werden.", error);
+        elements.saveStatus.textContent = "Speichern nicht verfügbar";
+      }
+    }
+
+    function showToast(message) {
+      elements.toast.textContent = message;
+      elements.toast.classList.add("visible");
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => elements.toast.classList.remove("visible"), 2400);
+    }
+
+    function checkAchievements(announce = true) {
+      let changed = false;
+      for (const achievement of achievements) {
+        if (achievement.test(state) && !state.unlocked.includes(achievement.id)) {
+          state.unlocked.push(achievement.id);
+          changed = true;
+          if (announce) showToast(`${achievement.icon} Erfolg freigeschaltet: ${achievement.name}`);
+        }
+      }
+      if (changed) {
+        renderAchievements();
+        saveGame();
+      }
+    }
+
+    function createShopButton(item, type, container) {
+      const button = document.createElement("button");
+      button.className = "shop-item";
+      button.type = "button";
+      button.innerHTML = `
+        <span class="item-icon" aria-hidden="true"></span>
+        <span class="item-copy">
+          <span class="item-name"></span>
+          <span class="item-description"></span>
+          <span class="item-owned"></span>
+        </span>
+        <span class="item-price"><span class="price-main"></span><small class="price-detail"></small></span>`;
+      button.querySelector(".item-icon").textContent = item.icon;
+      button.querySelector(".item-name").textContent = item.name;
+      button.querySelector(".item-description").textContent = item.description;
+      button.addEventListener("click", () => purchase(item, type));
+      container.appendChild(button);
+      shopButtons.set(item.id, { button, item, type });
+    }
+
+    function buildShop() {
+      for (const item of producers) createShopButton(item, "producer", elements.machinesPanel);
+      for (const item of clickUpgrades) createShopButton(item, "click", elements.clicksPanel);
+    }
+
+    function getOwned(item, type) {
+      return type === "producer" ? state.producers[item.id] : state.clickUpgrades[item.id];
+    }
+
+    function updateShopButtons() {
+      for (const { button, item, type } of shopButtons.values()) {
+        const owned = getOwned(item, type);
+        const amount = buyMode === 1 ? 1 : affordableQuantity(item, owned);
+        const totalCost = buyMode === 1 ? costOf(item, owned) : costForQuantity(item, owned, amount);
+        const canBuy = amount > 0 && totalCost <= state.cream;
+        button.disabled = !canBuy;
+        button.querySelector(".item-owned").textContent = `Im Besitz: ${formatNumber(owned)}`;
+        button.querySelector(".price-main").textContent = canBuy
+          ? `${formatNumber(totalCost)} Sahne`
+          : buyMode === 1 ? `${formatNumber(costOf(item, owned))} Sahne` : "Nicht genug";
+        button.querySelector(".price-detail").textContent = canBuy && buyMode > 1 ? `für ${formatNumber(amount)} Stück` : "";
+        button.setAttribute("aria-label", `${item.name}, ${type === "producer" ? `plus ${formatNumber(item.rate)} Sahne pro Sekunde` : `plus ${formatNumber(item.power)} Sahne pro Klick`}, kostet ${formatNumber(totalCost)} Sahne`);
+      }
+    }
+
+    function updateTab() {
+      const showMachines = activeTab === "machines";
+      elements.machinesPanel.hidden = !showMachines;
+      elements.clicksPanel.hidden = showMachines;
+      elements.tabMachines.setAttribute("aria-selected", String(showMachines));
+      elements.tabClicks.setAttribute("aria-selected", String(!showMachines));
+    }
+
+    function renderAchievements() {
+      const earned = new Set(state.unlocked);
+      elements.achievementList.replaceChildren();
+      for (const achievement of achievements) {
+        const isEarned = earned.has(achievement.id);
+        const row = document.createElement("li");
+        row.className = `achievement${isEarned ? " earned" : ""}`;
+        const icon = document.createElement("span");
+        icon.className = "achievement-icon";
+        icon.setAttribute("aria-hidden", "true");
+        icon.textContent = isEarned ? achievement.icon : "🔒";
+        const copy = document.createElement("span");
+        const name = document.createElement("strong");
+        name.textContent = achievement.name;
+        const note = document.createElement("small");
+        note.textContent = achievement.note;
+        copy.append(name, note);
+        row.append(icon, copy);
+        elements.achievementList.appendChild(row);
+      }
+      elements.achievementCount.textContent = `${earned.size} / ${achievements.length}`;
+    }
+
+    function render() {
+      const multiplier = currentMultiplier();
+      elements.creamCount.textContent = formatNumber(state.cream);
+      elements.clickPower.textContent = formatNumber(getClickPower() * multiplier);
+      elements.creamPerSecond.textContent = formatNumber(getProductionRate() * multiplier);
+      elements.lifetimeCream.textContent = formatNumber(state.totalCream);
+      elements.boostPill.textContent = multiplier === 2 ? `Doppelte Sahne · ${Math.max(1, Math.ceil((boostUntil - performance.now()) / 1000))}s` : "Normalbetrieb";
+      elements.boostPill.classList.toggle("active", multiplier === 2);
+      elements.buyMode.textContent = buyMode === 1 ? "Kauf: ×1" : "Kauf: Max";
+      elements.buyMode.setAttribute("aria-label", buyMode === 1 ? "Kaufmodus: einzeln. Für maximalen Kauf klicken." : "Kaufmodus: maximal. Für Einzelkauf klicken.");
+      updateShopButtons();
+      renderAchievements();
+    }
+
+    function addCream(amount) {
+      if (!Number.isFinite(amount) || amount <= 0) return;
+      const safeAmount = Math.min(amount, MAX_VALUE - state.cream);
+      state.cream += safeAmount;
+      state.totalCream = Math.min(MAX_VALUE, state.totalCream + safeAmount);
+    }
+
+    function createFloatText(amount, clientX, clientY) {
+      const stageRect = elements.stage.getBoundingClientRect();
+      const x = Number.isFinite(clientX) ? clientX - stageRect.left : stageRect.width / 2;
+      const y = Number.isFinite(clientY) ? clientY - stageRect.top : stageRect.height / 2;
+      const text = document.createElement("span");
+      text.className = "float-text";
+      text.textContent = `+${formatNumber(amount)}`;
+      text.style.left = `${Math.max(20, Math.min(stageRect.width - 20, x))}px`;
+      text.style.top = `${Math.max(28, Math.min(stageRect.height - 30, y))}px`;
+      elements.stage.appendChild(text);
+      window.setTimeout(() => text.remove(), 850);
+    }
+
+    function clickCream(event) {
+      const amount = currentClickYield();
+      addCream(amount);
+      state.totalClicks = Math.min(1000000000, state.totalClicks + 1);
+      createFloatText(amount, event.clientX, event.clientY);
+      render();
+      checkAchievements();
+      saveGame();
+    }
+
+    function purchase(item, type) {
+      const owned = getOwned(item, type);
+      const amount = buyMode === 1 ? 1 : affordableQuantity(item, owned);
+      const cost = costForQuantity(item, owned, amount);
+      if (amount < 1 || cost > state.cream) return;
+
+      state.cream = Math.max(0, state.cream - cost);
+      const collection = type === "producer" ? state.producers : state.clickUpgrades;
+      collection[item.id] += amount;
+      showToast(type === "producer"
+        ? `${item.icon} ${item.name} gekauft · +${formatNumber(item.rate * amount)} Sahne/Sek.`
+        : `${item.icon} ${item.name} gekauft · +${formatNumber(item.power * amount)} pro Klick`);
+      render();
+      checkAchievements();
+      saveGame();
+    }
+
+    function scheduleGoldenDrop() {
+      nextGoldenAt = performance.now() + 26000 + Math.random() * 26000;
+    }
+
+    function showGoldenDrop() {
+      const left = 10 + Math.random() * 76;
+      const top = 12 + Math.random() * 55;
+      elements.goldenDrop.style.left = `${left}%`;
+      elements.goldenDrop.style.top = `${top}%`;
+      elements.goldenDrop.hidden = false;
+      showToast("✨ Eine goldene Sahne ist aufgetaucht!");
+    }
+
+    function collectGoldenDrop() {
+      if (elements.goldenDrop.hidden) return;
+      elements.goldenDrop.hidden = true;
+      const reward = Math.max(30, getProductionRate() * 18 + getClickPower() * 15);
+      addCream(reward);
+      state.goldenFound = true;
+      boostUntil = performance.now() + 12000;
+      scheduleGoldenDrop();
+      showToast(`Goldener Klecks! +${formatNumber(reward)} Sahne und 12 Sekunden doppelte Produktion.`);
+      render();
+      checkAchievements();
+      saveGame();
+    }
+
+    function tick(now) {
+      const seconds = Math.min(1.5, Math.max(0, (now - lastTick) / 1000));
+      lastTick = now;
+      if (seconds > 0) {
+        addCream(getProductionRate() * currentMultiplier() * seconds);
+      }
+      if (now >= nextGoldenAt && elements.goldenDrop.hidden) showGoldenDrop();
+      if (boostUntil > 0 && now >= boostUntil) boostUntil = 0;
+      render();
+      if (now - lastAchievementCheck >= 1000) {
+        checkAchievements();
+        lastAchievementCheck = now;
+      }
+      if (now - lastSave >= 5000) saveGame();
+    }
+
+    document.getElementById("clickButton").addEventListener("click", clickCream);
+    elements.goldenDrop.addEventListener("click", collectGoldenDrop);
+    elements.buyMode.addEventListener("click", () => {
+      buyMode = buyMode === 1 ? 2 : 1;
+      render();
+    });
+    elements.tabMachines.addEventListener("click", () => {
+      activeTab = "machines";
+      updateTab();
+    });
+    elements.tabClicks.addEventListener("click", () => {
+      activeTab = "clicks";
+      updateTab();
+    });
+    document.getElementById("resetButton").addEventListener("click", () => {
+      if (!window.confirm("Möchtest du wirklich dein ganzes Sahne-Imperium zurücksetzen?")) return;
+      state = freshState();
+      boostUntil = 0;
+      elements.goldenDrop.hidden = true;
+      scheduleGoldenDrop();
+      localStorage.removeItem(SAVE_KEY);
+      render();
+      saveGame();
+      showToast("Alles frisch! Dein Sahne-Imperium startet von vorn.");
+    });
+    document.addEventListener("visibilitychange", () => {
+      lastTick = performance.now();
+      if (document.visibilityState === "visible") render();
+    });
+
+    buildShop();
+    loadGame();
+    checkAchievements(false);
+    updateTab();
+    render();
+    scheduleGoldenDrop();
+    window.setInterval(() => tick(performance.now()), 200);
+  </script>
+</body>
+</html>
